@@ -1,0 +1,2753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wireless coverage explorer · ECE 441</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b1433;
+      --panel: #121e47;
+      --panel-elev: #19285b;
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --text: #f2f5ff;
+      --muted: #9eb0db;
+      --freq-a: #4fc1c6;
+      --freq-b: #e8452c;
+      --accent: #f7e463;
+      --accent-ink: #0b1433;
+      --grid: rgba(255, 255, 255, 0.08);
+      --grid-strong: rgba(255, 255, 255, 0.18);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --font-display: 'Red Hat Display', system-ui, -apple-system, Segoe UI, sans-serif;
+      --font-body: 'Red Hat Text', system-ui, -apple-system, Segoe UI, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2.5px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .site-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(1.65rem, 2.7vw, 2.3rem);
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--text);
+    }
+
+    .brand .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: clamp(0.95rem, 1.3vw, 1.08rem);
+      font-weight: 500;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--panel);
+      color: var(--text);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.96rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      background: var(--panel-elev);
+      border-color: rgba(247, 228, 99, 0.55);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    /* Main Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+      flex: 1;
+    }
+
+    .controls-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-heading {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.01em;
+    }
+
+    .btn-secondary {
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--panel-elev);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      background: #223473;
+    }
+
+    .btn-accent-outline {
+      border-color: rgba(247, 228, 99, 0.55);
+      color: var(--accent);
+    }
+
+    .control-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .control-section.no-border {
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .section-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.94rem;
+    }
+
+    .slider-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .dot-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .dot-a { background: var(--freq-a); }
+    .dot-b { background: var(--freq-b); }
+
+    .slider-value {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      text-align: right;
+    }
+
+    .slider-value.val-a { color: var(--freq-a); }
+    .slider-value.val-b { color: var(--freq-b); }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      min-height: 44px;
+      background: transparent;
+      cursor: pointer;
+      margin: -6px 0;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2.5px solid var(--bg);
+      margin-top: -7.5px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"]:hover::-webkit-slider-thumb {
+      transform: scale(1.1);
+    }
+
+    input[type="range"].range-a::-webkit-slider-thumb { background: var(--freq-a); }
+    input[type="range"].range-b::-webkit-slider-thumb { background: var(--freq-b); }
+
+    input[type="range"]::-moz-range-track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2.5px solid var(--bg);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    input[type="range"].range-a::-moz-range-thumb { background: var(--freq-a); }
+    input[type="range"].range-b::-moz-range-thumb { background: var(--freq-b); }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .btn-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .pill-btn {
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--panel-elev);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.2;
+      text-align: center;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .pill-btn small {
+      font-size: 0.75rem;
+      font-weight: 500;
+      opacity: 0.82;
+      margin-top: 2px;
+    }
+
+    .pill-btn:hover {
+      border-color: rgba(247, 228, 99, 0.55);
+      background: #213470;
+    }
+
+    .pill-btn[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .pill-btn[aria-pressed="true"] small {
+      opacity: 0.9;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .actions-row > button {
+      flex: 1 1 130px;
+    }
+
+    /* Main Stage (Right Side) */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .stage-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+    }
+
+    .formula-line {
+      margin: 0;
+      font-size: 0.98rem;
+      color: var(--text);
+      font-weight: 500;
+      letter-spacing: 0.01em;
+    }
+
+    .formula-line code {
+      font-family: var(--font-display);
+      font-weight: 700;
+      color: var(--accent);
+      background: rgba(247, 228, 99, 0.1);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+
+    .subview-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .subview-btn {
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--panel-elev);
+      color: var(--text);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .subview-btn:hover {
+      border-color: rgba(247, 228, 99, 0.55);
+    }
+
+    .subview-btn[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .chart-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px 12px;
+      position: relative;
+      min-width: 0;
+    }
+
+    .chart-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      min-height: 24px;
+    }
+
+    .chart-caption {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .mc-gap-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--panel-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .svg-container {
+      width: 100%;
+      position: relative;
+    }
+
+    .svg-container svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+    }
+
+    /* 2D Coverage Maps */
+    .maps-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .maps-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+
+    .maps-grid.single {
+      grid-template-columns: minmax(0, 520px);
+      justify-content: center;
+    }
+
+    .map-box {
+      background: var(--panel-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .map-box-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .map-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.05rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .map-coverage-pct {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.15rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+    }
+
+    .map-canvas-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #081844;
+      border: 1px solid var(--border-strong);
+    }
+
+    .map-canvas-frame canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+
+    .map-overlay-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .colorbar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 4px 2px 0;
+    }
+
+    .colorbar-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Metric Cards */
+    .cards-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 14px;
+    }
+
+    .metric-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .metric-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .metric-value {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(1.55rem, 2.3vw, 2.15rem);
+      line-height: 1.12;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .metric-dual {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .metric-dual-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .metric-dual-tag {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .metric-dual-num {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(1.25rem, 1.9vw, 1.75rem);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .col-a { color: var(--freq-a); }
+    .col-b { color: var(--freq-b); }
+    .col-accent { color: var(--accent); }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 18px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Mobile / Narrow Screen Layout (< 820px) */
+    @media (max-width: 820px) {
+      .app-shell {
+        padding: 14px 14px 22px;
+      }
+
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      /* Put the chart/stage first on narrow screens */
+      .stage {
+        order: 1;
+      }
+
+      .controls-panel {
+        order: 2;
+      }
+
+      .maps-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .tabs {
+        width: 100%;
+      }
+
+      .tab-btn {
+        flex: 1 1 auto;
+        text-align: center;
+        padding: 10px 12px;
+        font-size: 0.88rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="brand">
+        <h1>Wireless coverage explorer</h1>
+        <p class="subtitle">ECE 441 · How frequency, environment and shadowing shape a cell</p>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Propagation models">
+        <button class="tab-btn" role="tab" id="tab-btn-free" data-tab="free-space" aria-selected="true">1 · Free space</button>
+        <button class="tab-btn" role="tab" id="tab-btn-log" data-tab="log-distance" aria-selected="false">2 · Log-distance</button>
+        <button class="tab-btn" role="tab" id="tab-btn-shad" data-tab="shadowing" aria-selected="false">3 · Shadowing &amp; coverage</button>
+      </nav>
+    </header>
+
+    <main class="workspace">
+      <!-- Left: Control Panel -->
+      <aside class="controls-panel" aria-label="Model controls">
+        <div class="panel-top-row">
+          <h2 class="panel-heading">Parameters</h2>
+          <button type="button" class="btn-secondary btn-accent-outline" id="btn-defaults">Slide defaults</button>
+        </div>
+
+        <!-- Carrier frequencies (shared across tabs) -->
+        <div class="control-section no-border">
+          <span class="section-label">Carrier frequencies</span>
+          <div class="slider-group">
+            <div class="slider-header">
+              <label class="slider-label" for="ctrl-fa"><span class="dot-swatch dot-a"></span>Frequency A</label>
+              <span class="slider-value val-a" id="val-fa">900 MHz</span>
+            </div>
+            <input type="range" class="range-a" id="ctrl-fa" min="100" max="6000" step="10" value="900" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label class="slider-label" for="ctrl-fb"><span class="dot-swatch dot-b"></span>Frequency B</label>
+              <span class="slider-value val-b" id="val-fb">3.5 GHz</span>
+            </div>
+            <input type="range" class="range-b" id="ctrl-fb" min="100" max="6000" step="10" value="3500" />
+          </div>
+        </div>
+
+        <!-- Tab 2 & Tab 3 Environment Presets & Exponent -->
+        <div class="control-section" id="sec-environment">
+          <span class="section-label">Propagation environment</span>
+          <div class="btn-grid" id="preset-buttons">
+            <button type="button" class="pill-btn" data-preset="free">Free space<small id="preset-sub-free">n = 2</small></button>
+            <button type="button" class="pill-btn" data-preset="suburban">Suburban<small id="preset-sub-suburban">n = 3</small></button>
+            <button type="button" class="pill-btn" data-preset="urban">Urban<small id="preset-sub-urban">n = 3.5</small></button>
+            <button type="button" class="pill-btn" data-preset="indoor">Indoor<small id="preset-sub-indoor">n = 4</small></button>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label class="slider-label" for="ctrl-n">Path-loss exponent n</label>
+              <span class="slider-value" id="val-n">3.5</span>
+            </div>
+            <input type="range" id="ctrl-n" min="2.0" max="5.0" step="0.1" value="3.5" />
+          </div>
+
+          <div class="slider-group" id="group-sigma">
+            <div class="slider-header">
+              <label class="slider-label" for="ctrl-sigma">Shadowing std dev σ</label>
+              <span class="slider-value" id="val-sigma">8.0 dB</span>
+            </div>
+            <input type="range" id="ctrl-sigma" min="0" max="12" step="0.5" value="8" />
+          </div>
+        </div>
+
+        <!-- Tab 3 Link Budget & Display -->
+        <div class="control-section" id="sec-link-budget">
+          <span class="section-label">Display &amp; link budget</span>
+
+          <div class="btn-row-3" role="group" aria-label="Frequencies to display">
+            <button type="button" class="pill-btn" data-show="A" aria-pressed="false">Show A</button>
+            <button type="button" class="pill-btn" data-show="B" aria-pressed="false">Show B</button>
+            <button type="button" class="pill-btn" data-show="Both" aria-pressed="true">Both</button>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label class="slider-label" for="ctrl-pt">Transmit power P<sub>t</sub></label>
+              <span class="slider-value" id="val-pt">30 dBm (1.00 W)</span>
+            </div>
+            <input type="range" id="ctrl-pt" min="0" max="50" step="1" value="30" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label class="slider-label" for="ctrl-gt">Tx antenna gain G<sub>t</sub></label>
+              <span class="slider-value" id="val-gt">0.0 dBi</span>
+            </div>
+            <input type="range" id="ctrl-gt" min="0" max="25" step="0.5" value="0" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label class="slider-label" for="ctrl-gr">Rx antenna gain G<sub>r</sub></label>
+              <span class="slider-value" id="val-gr">0.0 dBi</span>
+            </div>
+            <input type="range" id="ctrl-gr" min="0" max="25" step="0.5" value="0" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label class="slider-label" for="ctrl-pmin">Sensitivity P<sub>min</sub></label>
+              <span class="slider-value" id="val-pmin">−100 dBm</span>
+            </div>
+            <input type="range" id="ctrl-pmin" min="-120" max="-80" step="1" value="-100" />
+          </div>
+        </div>
+
+        <!-- Probe distance (shared across all tabs) -->
+        <div class="control-section">
+          <span class="section-label">Inspection probe</span>
+          <div class="slider-group">
+            <div class="slider-header">
+              <label class="slider-label" for="ctrl-probe">Probe distance d</label>
+              <span class="slider-value" id="val-probe">1.00 km</span>
+            </div>
+            <input type="range" id="ctrl-probe" min="0" max="1000" step="1" value="741" />
+          </div>
+        </div>
+
+        <!-- Tab 3 Monte Carlo & Random Draw -->
+        <div class="control-section" id="sec-mc">
+          <span class="section-label">Monte Carlo &amp; random draw</span>
+          <div class="btn-row-3" role="group" aria-label="Monte Carlo trials per distance">
+            <button type="button" class="pill-btn" data-trials="1000" aria-pressed="false">1,000<small>trials</small></button>
+            <button type="button" class="pill-btn" data-trials="5000" aria-pressed="false">5,000<small>trials</small></button>
+            <button type="button" class="pill-btn" data-trials="20000" aria-pressed="true">20,000<small>trials</small></button>
+          </div>
+          <div class="actions-row">
+            <button type="button" class="btn-secondary" id="btn-redraw">New random draw</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right: Formula, Chart, Cards -->
+      <section class="stage" aria-live="polite">
+        <div class="stage-top-bar">
+          <p class="formula-line" id="formula-line"></p>
+          <div class="subview-bar hidden" id="subview-bar" role="group" aria-label="Shadowing &amp; coverage views">
+            <button type="button" class="subview-btn" data-subview="power" aria-pressed="true">Received power</button>
+            <button type="button" class="subview-btn" data-subview="coverage" aria-pressed="false">Coverage probability</button>
+            <button type="button" class="subview-btn" data-subview="map" aria-pressed="false">2D coverage map</button>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-meta-row">
+            <span class="chart-caption" id="chart-caption">Click or drag along the chart to move the probe distance.</span>
+            <span class="mc-gap-badge hidden" id="mc-gap-badge"></span>
+          </div>
+
+          <div class="svg-container" id="svg-container">
+            <svg id="main-svg" role="img" aria-label="Wireless propagation chart"></svg>
+          </div>
+
+          <div class="maps-wrapper hidden" id="maps-wrapper">
+            <div class="maps-grid" id="maps-grid">
+              <div class="map-box" id="map-box-a">
+                <div class="map-box-header">
+                  <span class="map-title"><span class="dot-swatch dot-a"></span><span id="map-label-a">900 MHz</span></span>
+                  <span class="map-coverage-pct" id="map-pct-a">0.00% covered</span>
+                </div>
+                <div class="map-canvas-frame">
+                  <canvas id="canvas-a" width="500" height="500"></canvas>
+                  <svg class="map-overlay-svg" id="overlay-a" viewBox="0 0 500 500" aria-hidden="true"></svg>
+                </div>
+              </div>
+
+              <div class="map-box" id="map-box-b">
+                <div class="map-box-header">
+                  <span class="map-title"><span class="dot-swatch dot-b"></span><span id="map-label-b">3.5 GHz</span></span>
+                  <span class="map-coverage-pct" id="map-pct-b">0.00% covered</span>
+                </div>
+                <div class="map-canvas-frame">
+                  <canvas id="canvas-b" width="500" height="500"></canvas>
+                  <svg class="map-overlay-svg" id="overlay-b" viewBox="0 0 500 500" aria-hidden="true"></svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="colorbar-wrap">
+              <svg class="colorbar-svg" id="colorbar-svg" aria-label="Received power color scale"></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="cards-row" id="cards-row"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Defaults match the ECE 441 lecture slide values (900 MHz vs 3.5 GHz, P<sub>t</sub> = 30 dBm, P<sub>min</sub> = −100 dBm, n = 3.5, σ = 8 dB, d<sub>0</sub> = 1 m).</span>
+      <span>Monte Carlo &amp; shadowing realisations use this page's own seeded mulberry32 + Box–Muller generator (seed <span id="footer-seed">42</span>). Shortcuts: keys 1, 2, 3 switch tabs.</span>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // Constants & Slide Defaults
+      // ============================================================
+      const SPEED_OF_LIGHT = 3e8; // m/s
+      const D0 = 1; // reference distance 1 m
+      const D_MIN = 10; // 10 m
+      const D_MAX = 5000; // 5 km
+      const NUM_DIST = 150;
+      const MAX_MC_TRIALS = 20000;
+      const MAP_CELLS = 250; // 250 x 250 grid
+      const MAP_SPAN_M = 5000; // 5 km x 5 km
+      const STORAGE_KEY = 'ece441_wireless_coverage_explorer_v1';
+
+      const DEFAULTS = Object.freeze({
+        tab: 'free-space',
+        subview: 'power', // 'power' | 'coverage' | 'map'
+        fA: 900, // MHz
+        fB: 3500, // MHz
+        n: 3.5,
+        sigma: 8,
+        pt: 30,
+        gt: 0,
+        gr: 0,
+        pmin: -100,
+        probeDist: 1000,
+        showFreq: 'Both', // 'A' | 'B' | 'Both'
+        mcTrials: 20000,
+        seed: 42
+      });
+
+      const PRESETS = {
+        free: { n: 2.0, sigma: 0.0, label: 'Free space' },
+        suburban: { n: 3.0, sigma: 4.0, label: 'Suburban' },
+        urban: { n: 3.5, sigma: 8.0, label: 'Urban' },
+        indoor: { n: 4.0, sigma: 10.0, label: 'Indoor' }
+      };
+
+      const TAB_HASHES = ['free-space', 'log-distance', 'shadowing'];
+
+      // 150 log-spaced distances from 10 m to 5000 m
+      const DISTANCES = new Float64Array(NUM_DIST);
+      for (let i = 0; i < NUM_DIST; i++) {
+        DISTANCES[i] = D_MIN * Math.pow(D_MAX / D_MIN, i / (NUM_DIST - 1));
+      }
+
+      // ============================================================
+      // State & Persistence
+      // ============================================================
+      let state = { ...DEFAULTS };
+
+      function clamp(val, lo, hi) {
+        return Math.min(hi, Math.max(lo, val));
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              if (TAB_HASHES.includes(parsed.tab)) state.tab = parsed.tab;
+              if (['power', 'coverage', 'map'].includes(parsed.subview)) state.subview = parsed.subview;
+              if (Number.isFinite(parsed.fA)) state.fA = clamp(Math.round(parsed.fA / 10) * 10, 100, 6000);
+              if (Number.isFinite(parsed.fB)) state.fB = clamp(Math.round(parsed.fB / 10) * 10, 100, 6000);
+              if (Number.isFinite(parsed.n)) state.n = clamp(Math.round(parsed.n * 10) / 10, 2.0, 5.0);
+              if (Number.isFinite(parsed.sigma)) state.sigma = clamp(Math.round(parsed.sigma * 2) / 2, 0, 12);
+              if (Number.isFinite(parsed.pt)) state.pt = clamp(Math.round(parsed.pt), 0, 50);
+              if (Number.isFinite(parsed.gt)) state.gt = clamp(Math.round(parsed.gt * 2) / 2, 0, 25);
+              if (Number.isFinite(parsed.gr)) state.gr = clamp(Math.round(parsed.gr * 2) / 2, 0, 25);
+              if (Number.isFinite(parsed.pmin)) state.pmin = clamp(Math.round(parsed.pmin), -120, -80);
+              if (Number.isFinite(parsed.probeDist)) state.probeDist = clamp(parsed.probeDist, D_MIN, D_MAX);
+              if (['A', 'B', 'Both'].includes(parsed.showFreq)) state.showFreq = parsed.showFreq;
+              if ([1000, 5000, 20000].includes(parsed.mcTrials)) state.mcTrials = parsed.mcTrials;
+              if (Number.isInteger(parsed.seed) && parsed.seed >= 1) state.seed = parsed.seed;
+            }
+          }
+        } catch (e) {
+          // Ignore storage access errors
+        }
+
+        // URL hash takes precedence if valid
+        const hash = window.location.hash.replace(/^#/, '');
+        if (TAB_HASHES.includes(hash)) {
+          state.tab = hash;
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage access errors
+        }
+      }
+
+      // ============================================================
+      // Seeded PRNG (mulberry32 + Box-Muller) & Cached Random Pools
+      // ============================================================
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function createGaussianRng(seed) {
+        const rand = mulberry32(seed);
+        let spare = null;
+        return function nextGaussian() {
+          if (spare !== null) {
+            const val = spare;
+            spare = null;
+            return val;
+          }
+          let u1 = rand();
+          if (u1 < 1e-12) u1 = 1e-12;
+          const u2 = rand();
+          const mag = Math.sqrt(-2.0 * Math.log(u1));
+          spare = mag * Math.sin(2.0 * Math.PI * u2);
+          return mag * Math.cos(2.0 * Math.PI * u2);
+        };
+      }
+
+      const rngCache = {
+        seed: null,
+        realisationA: new Float32Array(NUM_DIST),
+        realisationB: new Float32Array(NUM_DIST),
+        mapZ: new Float32Array(MAP_CELLS * MAP_CELLS),
+        mcRawA: null, // lazily allocated Float32Array(NUM_DIST * MAX_MC_TRIALS)
+        mcRawB: null,
+        sortedTrialCount: 0,
+        mcSortedA: null, // array of 150 Float32Arrays of length sortedTrialCount
+        mcSortedB: null
+      };
+
+      // Precompute 2D grid radial distances (m) from base station at center
+      const MAP_RADII = new Float32Array(MAP_CELLS * MAP_CELLS);
+      (() => {
+        const cellM = MAP_SPAN_M / MAP_CELLS; // 20 m
+        const half = MAP_SPAN_M / 2; // 2500 m
+        for (let iy = 0; iy < MAP_CELLS; iy++) {
+          const y = -half + (iy + 0.5) * cellM;
+          for (let ix = 0; ix < MAP_CELLS; ix++) {
+            const x = -half + (ix + 0.5) * cellM;
+            MAP_RADII[iy * MAP_CELLS + ix] = Math.max(D0, Math.hypot(x, y));
+          }
+        }
+      })();
+
+      function ensureBaseRandoms(seed) {
+        if (rngCache.seed === seed) return;
+        rngCache.seed = seed;
+        rngCache.mcRawA = null;
+        rngCache.mcRawB = null;
+        rngCache.sortedTrialCount = 0;
+        rngCache.mcSortedA = null;
+        rngCache.mcSortedB = null;
+
+        const gauss = createGaussianRng(seed);
+        for (let i = 0; i < NUM_DIST; i++) {
+          rngCache.realisationA[i] = gauss();
+          rngCache.realisationB[i] = gauss();
+        }
+        for (let i = 0; i < MAP_CELLS * MAP_CELLS; i++) {
+          rngCache.mapZ[i] = gauss();
+        }
+      }
+
+      function ensureMcSorted(trials) {
+        ensureBaseRandoms(state.seed);
+        if (!rngCache.mcRawA) {
+          // Derive deterministic sub-seed after base draws so base draws never shift
+          const gaussMc = createGaussianRng((state.seed * 2654435761) >>> 0);
+          const total = NUM_DIST * MAX_MC_TRIALS;
+          rngCache.mcRawA = new Float32Array(total);
+          rngCache.mcRawB = new Float32Array(total);
+          for (let i = 0; i < total; i++) {
+            rngCache.mcRawA[i] = gaussMc();
+            rngCache.mcRawB[i] = gaussMc();
+          }
+        }
+        if (rngCache.sortedTrialCount !== trials) {
+          rngCache.sortedTrialCount = trials;
+          rngCache.mcSortedA = new Array(NUM_DIST);
+          rngCache.mcSortedB = new Array(NUM_DIST);
+          for (let d = 0; d < NUM_DIST; d++) {
+            const offset = d * MAX_MC_TRIALS;
+            const sliceA = rngCache.mcRawA.slice(offset, offset + trials);
+            const sliceB = rngCache.mcRawB.slice(offset, offset + trials);
+            sliceA.sort();
+            sliceB.sort();
+            rngCache.mcSortedA[d] = sliceA;
+            rngCache.mcSortedB[d] = sliceB;
+          }
+        }
+      }
+
+      // Count elements <= target in a sorted TypedArray using binary search
+      function countLessOrEqual(sortedArr, target) {
+        let lo = 0;
+        let hi = sortedArr.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >>> 1;
+          if (sortedArr[mid] <= target) lo = mid + 1;
+          else hi = mid;
+        }
+        return lo;
+      }
+
+      // ============================================================
+      // Propagation Equations
+      // ============================================================
+      function fspl(dMeters, freqMHz) {
+        const fHz = freqMHz * 1e6;
+        return 20 * Math.log10((4 * Math.PI * dMeters * fHz) / SPEED_OF_LIGHT);
+      }
+
+      function logDistancePL(dMeters, freqMHz, n) {
+        return fspl(D0, freqMHz) + 10 * n * Math.log10(dMeters / D0);
+      }
+
+      function meanPr(dMeters, freqMHz, n, pt, gt, gr) {
+        return pt + gt + gr - logDistancePL(dMeters, freqMHz, n);
+      }
+
+      function erf(x) {
+        const sign = x < 0 ? -1 : 1;
+        const ax = Math.abs(x);
+        const t = 1 / (1 + 0.3275911 * ax);
+        const y =
+          1 -
+          (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t +
+            0.254829592) *
+            t) *
+            Math.exp(-ax * ax);
+        return sign * y;
+      }
+
+      function normCdf(z) {
+        return 0.5 * (1 + erf(z / Math.SQRT2));
+      }
+
+      function coverageProb(prMeanVal, pmin, sigma) {
+        if (sigma <= 0) {
+          return prMeanVal >= pmin ? 1 : 0;
+        }
+        return normCdf((prMeanVal - pmin) / sigma);
+      }
+
+      function meanCellRadius(freqMHz, n, pt, gt, gr, pmin) {
+        const exponent = (pt + gt + gr - fspl(D0, freqMHz) - pmin) / (10 * n);
+        return Math.pow(10, exponent);
+      }
+
+      // ============================================================
+      // Formatting Helpers
+      // ============================================================
+      function formatFreq(freqMHz) {
+        if (freqMHz >= 1000) {
+          const ghz = freqMHz / 1000;
+          const str = Number.isInteger(ghz * 10) ? ghz.toFixed(1) : ghz.toFixed(2);
+          return `${str} GHz`;
+        }
+        return `${freqMHz} MHz`;
+      }
+
+      function formatDist(meters) {
+        if (meters >= 1000) {
+          const km = meters / 1000;
+          return `${km.toFixed(2)} km`;
+        }
+        if (meters >= 100) return `${Math.round(meters)} m`;
+        if (meters >= 10) return `${meters.toFixed(1).replace(/\.0$/, '')} m`;
+        return `${meters.toFixed(2)} m`;
+      }
+
+      function formatRadius(meters) {
+        if (!Number.isFinite(meters)) return '—';
+        if (meters >= 100000) return `${(meters / 1000).toFixed(0)} km`;
+        if (meters >= 1000) return `${(meters / 1000).toFixed(2)} km`;
+        if (meters >= 10) return `${Math.round(meters)} m`;
+        return `${meters.toFixed(1)} m`;
+      }
+
+      function formatDb(val, digits = 2, signed = false) {
+        const absStr = Math.abs(val).toFixed(digits);
+        if (val < 0) return `−${absStr} dB`;
+        return signed ? `+${absStr} dB` : `${absStr} dB`;
+      }
+
+      function formatDbm(val, digits = 1) {
+        const absStr = Math.abs(val).toFixed(digits);
+        return val < 0 ? `−${absStr} dBm` : `${absStr} dBm`;
+      }
+
+      function formatWatts(ptDbm) {
+        const watts = Math.pow(10, (ptDbm - 30) / 10);
+        if (watts >= 10) return `${watts.toFixed(1)} W`;
+        if (watts >= 1) return `${watts.toFixed(2)} W`;
+        if (watts >= 0.01) return `${(watts * 1000).toFixed(0)} mW`;
+        return `${(watts * 1000).toFixed(1)} mW`;
+      }
+
+      function formatRatio(ratio) {
+        if (ratio >= 100) return `${ratio.toFixed(0)}×`;
+        if (ratio >= 10) return `${ratio.toFixed(1)}×`;
+        return `${ratio.toFixed(2)}×`;
+      }
+
+      // Log-slider mapping for probe distance (0..1000 <-> 10..5000 m)
+      function sliderToDist(u) {
+        const raw = D_MIN * Math.pow(D_MAX / D_MIN, u / 1000);
+        if (raw < 50) return Math.round(raw);
+        if (raw < 200) return Math.round(raw / 5) * 5;
+        if (raw < 1000) return Math.round(raw / 10) * 10;
+        return Math.round(raw / 50) * 50;
+      }
+
+      function distToSlider(d) {
+        const ratio = clamp(d, D_MIN, D_MAX) / D_MIN;
+        return Math.round((1000 * Math.log(ratio)) / Math.log(D_MAX / D_MIN));
+      }
+
+      // ============================================================
+      // DOM References
+      // ============================================================
+      const dom = {
+        tabBtns: Array.from(document.querySelectorAll('.tab-btn')),
+        presetBtns: Array.from(document.querySelectorAll('[data-preset]')),
+        showBtns: Array.from(document.querySelectorAll('[data-show]')),
+        trialsBtns: Array.from(document.querySelectorAll('[data-trials]')),
+        subviewBtns: Array.from(document.querySelectorAll('[data-subview]')),
+        secEnv: document.getElementById('sec-environment'),
+        groupSigma: document.getElementById('group-sigma'),
+        secLink: document.getElementById('sec-link-budget'),
+        secMc: document.getElementById('sec-mc'),
+        ctrlFa: document.getElementById('ctrl-fa'),
+        ctrlFb: document.getElementById('ctrl-fb'),
+        ctrlN: document.getElementById('ctrl-n'),
+        ctrlSigma: document.getElementById('ctrl-sigma'),
+        ctrlPt: document.getElementById('ctrl-pt'),
+        ctrlGt: document.getElementById('ctrl-gt'),
+        ctrlGr: document.getElementById('ctrl-gr'),
+        ctrlPmin: document.getElementById('ctrl-pmin'),
+        ctrlProbe: document.getElementById('ctrl-probe'),
+        valFa: document.getElementById('val-fa'),
+        valFb: document.getElementById('val-fb'),
+        valN: document.getElementById('val-n'),
+        valSigma: document.getElementById('val-sigma'),
+        valPt: document.getElementById('val-pt'),
+        valGt: document.getElementById('val-gt'),
+        valGr: document.getElementById('val-gr'),
+        valPmin: document.getElementById('val-pmin'),
+        valProbe: document.getElementById('val-probe'),
+        presetSubFree: document.getElementById('preset-sub-free'),
+        presetSubSuburban: document.getElementById('preset-sub-suburban'),
+        presetSubUrban: document.getElementById('preset-sub-urban'),
+        presetSubIndoor: document.getElementById('preset-sub-indoor'),
+        btnDefaults: document.getElementById('btn-defaults'),
+        btnRedraw: document.getElementById('btn-redraw'),
+        formulaLine: document.getElementById('formula-line'),
+        subviewBar: document.getElementById('subview-bar'),
+        chartCaption: document.getElementById('chart-caption'),
+        mcGapBadge: document.getElementById('mc-gap-badge'),
+        svgContainer: document.getElementById('svg-container'),
+        mainSvg: document.getElementById('main-svg'),
+        mapsWrapper: document.getElementById('maps-wrapper'),
+        mapsGrid: document.getElementById('maps-grid'),
+        mapBoxA: document.getElementById('map-box-a'),
+        mapBoxB: document.getElementById('map-box-b'),
+        mapLabelA: document.getElementById('map-label-a'),
+        mapLabelB: document.getElementById('map-label-b'),
+        mapPctA: document.getElementById('map-pct-a'),
+        mapPctB: document.getElementById('map-pct-b'),
+        canvasA: document.getElementById('canvas-a'),
+        canvasB: document.getElementById('canvas-b'),
+        overlayA: document.getElementById('overlay-a'),
+        overlayB: document.getElementById('overlay-b'),
+        colorbarSvg: document.getElementById('colorbar-svg'),
+        cardsRow: document.getElementById('cards-row'),
+        footerSeed: document.getElementById('footer-seed')
+      };
+
+      // ============================================================
+      // SVG Drawing Primitives
+      // ============================================================
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      function svgEl(tag, attrs = {}, text = null) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, v);
+        }
+        if (text !== null) el.textContent = text;
+        return el;
+      }
+
+      // Push right-end curve labels apart vertically so they never overlap
+      function layoutRightLabels(items, minY, maxY, minGap = 18) {
+        if (items.length === 0) return [];
+        const sorted = items
+          .map((item, idx) => ({ ...item, idx, yFinal: item.yIdeal }))
+          .sort((a, b) => a.yIdeal - b.yIdeal);
+
+        for (let i = 1; i < sorted.length; i++) {
+          if (sorted[i].yFinal < sorted[i - 1].yFinal + minGap) {
+            sorted[i].yFinal = sorted[i - 1].yFinal + minGap;
+          }
+        }
+        if (sorted[sorted.length - 1].yFinal > maxY) {
+          sorted[sorted.length - 1].yFinal = maxY;
+          for (let i = sorted.length - 2; i >= 0; i--) {
+            if (sorted[i].yFinal > sorted[i + 1].yFinal - minGap) {
+              sorted[i].yFinal = sorted[i + 1].yFinal - minGap;
+            }
+          }
+        }
+        if (sorted[0].yFinal < minY) {
+          sorted[0].yFinal = minY;
+          for (let i = 1; i < sorted.length; i++) {
+            if (sorted[i].yFinal < sorted[i - 1].yFinal + minGap) {
+              sorted[i].yFinal = sorted[i - 1].yFinal + minGap;
+            }
+          }
+        }
+        return sorted;
+      }
+
+      function createPlotFrame(width, yMin, yMax, yTicks, yLabelText, yTickFormatter) {
+        const isCompact = width < 520;
+        const height = isCompact ? 340 : 410;
+        const margin = {
+          top: 22,
+          right: isCompact ? 114 : 152,
+          bottom: 48,
+          left: isCompact ? 54 : 66
+        };
+        const plotW = Math.max(160, width - margin.left - margin.right);
+        const plotH = Math.max(160, height - margin.top - margin.bottom);
+
+        const logMin = Math.log10(D_MIN);
+        const logMax = Math.log10(D_MAX);
+        const xScale = (d) => margin.left + ((Math.log10(d) - logMin) / (logMax - logMin)) * plotW;
+        const xInv = (px) => {
+          const frac = clamp((px - margin.left) / plotW, 0, 1);
+          return D_MIN * Math.pow(D_MAX / D_MIN, frac);
+        };
+        const yScale = (val) => margin.top + ((yMax - val) / (yMax - yMin)) * plotH;
+
+        const svg = dom.mainSvg;
+        svg.innerHTML = '';
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+        // Subtle plot background
+        svg.appendChild(
+          svgEl('rect', {
+            x: margin.left,
+            y: margin.top,
+            width: plotW,
+            height: plotH,
+            rx: 6,
+            fill: 'rgba(11, 20, 51, 0.45)',
+            stroke: 'rgba(255, 255, 255, 0.12)',
+            'stroke-width': 1
+          })
+        );
+
+        // Clip path for curves inside plot box
+        const defs = svgEl('defs');
+        const clip = svgEl('clipPath', { id: 'plot-clip' });
+        clip.appendChild(svgEl('rect', { x: margin.left, y: margin.top, width: plotW, height: plotH }));
+        defs.appendChild(clip);
+        svg.appendChild(defs);
+
+        // Vertical log grid lines
+        const xMajor = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+        const xMinor = [30, 40, 60, 70, 80, 90, 300, 400, 600, 700, 800, 900, 3000, 4000];
+        for (const d of xMinor) {
+          const x = xScale(d);
+          svg.appendChild(
+            svgEl('line', {
+              x1: x,
+              y1: margin.top,
+              x2: x,
+              y2: margin.top + plotH,
+              stroke: 'rgba(255, 255, 255, 0.035)',
+              'stroke-width': 1
+            })
+          );
+        }
+        for (const d of xMajor) {
+          const x = xScale(d);
+          svg.appendChild(
+            svgEl('line', {
+              x1: x,
+              y1: margin.top,
+              x2: x,
+              y2: margin.top + plotH,
+              stroke: 'rgba(255, 255, 255, 0.09)',
+              'stroke-width': 1
+            })
+          );
+          const lbl = d >= 1000 ? `${d / 1000} km` : `${d} m`;
+          svg.appendChild(
+            svgEl(
+              'text',
+              {
+                x,
+                y: margin.top + plotH + 18,
+                fill: '#9eb0db',
+                'font-size': isCompact ? 10.5 : 12,
+                'text-anchor': 'middle',
+                'font-family': 'Red Hat Text, sans-serif'
+              },
+              lbl
+            )
+          );
+        }
+
+        // Horizontal grid lines & Y ticks
+        for (const yVal of yTicks) {
+          const y = yScale(yVal);
+          svg.appendChild(
+            svgEl('line', {
+              x1: margin.left,
+              y1: y,
+              x2: margin.left + plotW,
+              y2: y,
+              stroke: 'rgba(255, 255, 255, 0.09)',
+              'stroke-width': 1
+            })
+          );
+          svg.appendChild(
+            svgEl(
+              'text',
+              {
+                x: margin.left - 8,
+                y: y + 4,
+                fill: '#9eb0db',
+                'font-size': isCompact ? 10.5 : 12,
+                'text-anchor': 'end',
+                'font-family': 'Red Hat Text, sans-serif'
+              },
+              yTickFormatter(yVal)
+            )
+          );
+        }
+
+        // Axis Titles
+        svg.appendChild(
+          svgEl(
+            'text',
+            {
+              x: margin.left + plotW / 2,
+              y: height - 8,
+              fill: '#c4d0f0',
+              'font-size': isCompact ? 11.5 : 13,
+              'font-weight': 600,
+              'text-anchor': 'middle',
+              'font-family': 'Red Hat Text, sans-serif'
+            },
+            'Distance d (log scale)'
+          )
+        );
+
+        svg.appendChild(
+          svgEl(
+            'text',
+            {
+              x: 16,
+              y: margin.top + plotH / 2,
+              fill: '#c4d0f0',
+              'font-size': isCompact ? 11.5 : 13,
+              'font-weight': 600,
+              'text-anchor': 'middle',
+              transform: `rotate(-90 16 ${margin.top + plotH / 2})`,
+              'font-family': 'Red Hat Text, sans-serif'
+            },
+            yLabelText
+          )
+        );
+
+        const plotGroup = svgEl('g', { 'clip-path': 'url(#plot-clip)' });
+        svg.appendChild(plotGroup);
+
+        return { svg, plotGroup, width, height, margin, plotW, plotH, xScale, xInv, yScale, isCompact };
+      }
+
+      function buildPathD(points) {
+        let d = '';
+        for (let i = 0; i < points.length; i++) {
+          const [x, y] = points[i];
+          d += i === 0 ? `M${x.toFixed(2)},${y.toFixed(2)}` : `L${x.toFixed(2)},${y.toFixed(2)}`;
+        }
+        return d;
+      }
+
+      function drawProbeLine(frame, probeDots) {
+        const px = frame.xScale(state.probeDist);
+        frame.plotGroup.appendChild(
+          svgEl('line', {
+            x1: px,
+            y1: frame.margin.top,
+            x2: px,
+            y2: frame.margin.top + frame.plotH,
+            stroke: '#f7e463',
+            'stroke-width': 1.75,
+            'stroke-dasharray': '4 4',
+            opacity: 0.9
+          })
+        );
+
+        // Probe label pill at top of dotted line
+        const lblText = `d = ${formatDist(state.probeDist)}`;
+        const textW = lblText.length * 6.8 + 12;
+        const boxX = clamp(px - textW / 2, frame.margin.left + 2, frame.margin.left + frame.plotW - textW - 2);
+        frame.svg.appendChild(
+          svgEl('rect', {
+            x: boxX,
+            y: frame.margin.top - 19,
+            width: textW,
+            height: 17,
+            rx: 4,
+            fill: '#f7e463'
+          })
+        );
+        frame.svg.appendChild(
+          svgEl(
+            'text',
+            {
+              x: boxX + textW / 2,
+              y: frame.margin.top - 7,
+              fill: '#0b1433',
+              'font-size': 11,
+              'font-weight': 700,
+              'text-anchor': 'middle',
+              'font-family': 'Red Hat Display, sans-serif'
+            },
+            lblText
+          )
+        );
+
+        // Dots on curves
+        for (const dot of probeDots) {
+          const cy = frame.yScale(dot.yVal);
+          if (cy < frame.margin.top - 6 || cy > frame.margin.top + frame.plotH + 6) continue;
+          frame.svg.appendChild(
+            svgEl('circle', {
+              cx: px,
+              cy,
+              r: 5.5,
+              fill: dot.color,
+              stroke: '#0b1433',
+              'stroke-width': 2
+            })
+          );
+        }
+      }
+
+      function drawRightEndLabels(frame, labelItems) {
+        const laidOut = layoutRightLabels(
+          labelItems,
+          frame.margin.top + 10,
+          frame.margin.top + frame.plotH - 6,
+          frame.isCompact ? 16 : 19
+        );
+        const edgeX = frame.margin.left + frame.plotW;
+        for (const item of laidOut) {
+          if (Math.abs(item.yFinal - item.yIdeal) > 2) {
+            frame.svg.appendChild(
+              svgEl('line', {
+                x1: edgeX + 2,
+                y1: clamp(item.yIdeal, frame.margin.top, frame.margin.top + frame.plotH),
+                x2: edgeX + 9,
+                y2: item.yFinal,
+                stroke: item.color,
+                'stroke-width': 1.2,
+                opacity: item.opacity ?? 0.9
+              })
+            );
+          }
+          frame.svg.appendChild(
+            svgEl(
+              'text',
+              {
+                x: edgeX + 12,
+                y: item.yFinal + 4,
+                fill: item.color,
+                opacity: item.opacity ?? 1,
+                'font-size': frame.isCompact ? 11 : 12.5,
+                'font-weight': item.fontWeight ?? 700,
+                'font-family': 'Red Hat Display, sans-serif'
+              },
+              item.text
+            )
+          );
+        }
+      }
+
+      // ============================================================
+      // Chart Renderers
+      // ============================================================
+      let activeFrame = null;
+
+      function renderTabFreeSpace(width) {
+        const fA = state.fA;
+        const fB = state.fB;
+
+        const ptsA = [];
+        const ptsB = [];
+        let yMinVal = Infinity;
+        let yMaxVal = -Infinity;
+
+        for (let i = 0; i < NUM_DIST; i++) {
+          const d = DISTANCES[i];
+          const a = fspl(d, fA);
+          const b = fspl(d, fB);
+          ptsA.push([d, a]);
+          ptsB.push([d, b]);
+          yMinVal = Math.min(yMinVal, a, b);
+          yMaxVal = Math.max(yMaxVal, a, b);
+        }
+
+        const yMin = Math.floor((yMinVal - 5) / 10) * 10;
+        const yMax = Math.ceil((yMaxVal + 5) / 10) * 10;
+        const ticks = [];
+        for (let v = yMin; v <= yMax; v += 20) ticks.push(v);
+
+        const frame = createPlotFrame(width, yMin, yMax, ticks, 'Free-space path loss (dB)', (v) => `${v}`);
+        activeFrame = frame;
+
+        const pathA = buildPathD(ptsA.map(([d, y]) => [frame.xScale(d), frame.yScale(y)]));
+        const pathB = buildPathD(ptsB.map(([d, y]) => [frame.xScale(d), frame.yScale(y)]));
+
+        frame.plotGroup.appendChild(
+          svgEl('path', { d: pathA, fill: 'none', stroke: '#4fc1c6', 'stroke-width': 3, 'stroke-linecap': 'round' })
+        );
+        frame.plotGroup.appendChild(
+          svgEl('path', { d: pathB, fill: 'none', stroke: '#e8452c', 'stroke-width': 3, 'stroke-linecap': 'round' })
+        );
+
+        const probeA = fspl(state.probeDist, fA);
+        const probeB = fspl(state.probeDist, fB);
+        drawProbeLine(frame, [
+          { yVal: probeA, color: '#4fc1c6' },
+          { yVal: probeB, color: '#e8452c' }
+        ]);
+
+        drawRightEndLabels(frame, [
+          { text: `${formatFreq(fA)}`, yIdeal: frame.yScale(ptsA[NUM_DIST - 1][1]), color: '#4fc1c6' },
+          { text: `${formatFreq(fB)}`, yIdeal: frame.yScale(ptsB[NUM_DIST - 1][1]), color: '#e8452c' }
+        ]);
+      }
+
+      function renderTabLogDistance(width) {
+        const fA = state.fA;
+        const fB = state.fB;
+        const nUser = state.n;
+
+        const refDefs = [
+          { n: 2.0, label: 'n=2 Free space', color: '#8a9bc9' },
+          { n: 3.0, label: 'n=3 Suburban', color: '#8a9bc9' },
+          { n: 3.5, label: 'n=3.5 Urban', color: '#8a9bc9' },
+          { n: 4.0, label: 'n=4 Indoor', color: '#8a9bc9' }
+        ];
+
+        const refCurves = refDefs.map((def) => ({
+          ...def,
+          pts: Array.from(DISTANCES, (d) => [d, logDistancePL(d, fA, def.n)])
+        }));
+        const userA = Array.from(DISTANCES, (d) => [d, logDistancePL(d, fA, nUser)]);
+        const userB = Array.from(DISTANCES, (d) => [d, logDistancePL(d, fB, nUser)]);
+
+        let yMinVal = Infinity;
+        let yMaxVal = -Infinity;
+        for (const c of refCurves) {
+          yMinVal = Math.min(yMinVal, c.pts[0][1]);
+          yMaxVal = Math.max(yMaxVal, c.pts[NUM_DIST - 1][1]);
+        }
+        yMinVal = Math.min(yMinVal, userA[0][1], userB[0][1]);
+        yMaxVal = Math.max(yMaxVal, userA[NUM_DIST - 1][1], userB[NUM_DIST - 1][1]);
+
+        const yMin = Math.floor((yMinVal - 5) / 20) * 20;
+        const yMax = Math.ceil((yMaxVal + 5) / 20) * 20;
+        const ticks = [];
+        for (let v = yMin; v <= yMax; v += 20) ticks.push(v);
+
+        const frame = createPlotFrame(width, yMin, yMax, ticks, 'Path loss (dB)', (v) => `${v}`);
+        activeFrame = frame;
+
+        for (const c of refCurves) {
+          const dStr = buildPathD(c.pts.map(([d, y]) => [frame.xScale(d), frame.yScale(y)]));
+          frame.plotGroup.appendChild(
+            svgEl('path', {
+              d: dStr,
+              fill: 'none',
+              stroke: c.color,
+              'stroke-width': 1.5,
+              'stroke-dasharray': '5 4',
+              opacity: 0.42
+            })
+          );
+        }
+
+        frame.plotGroup.appendChild(
+          svgEl('path', {
+            d: buildPathD(userA.map(([d, y]) => [frame.xScale(d), frame.yScale(y)])),
+            fill: 'none',
+            stroke: '#4fc1c6',
+            'stroke-width': 3.2,
+            'stroke-linecap': 'round'
+          })
+        );
+        frame.plotGroup.appendChild(
+          svgEl('path', {
+            d: buildPathD(userB.map(([d, y]) => [frame.xScale(d), frame.yScale(y)])),
+            fill: 'none',
+            stroke: '#e8452c',
+            'stroke-width': 3.2,
+            'stroke-linecap': 'round'
+          })
+        );
+
+        drawProbeLine(frame, [
+          { yVal: logDistancePL(state.probeDist, fA, nUser), color: '#4fc1c6' },
+          { yVal: logDistancePL(state.probeDist, fB, nUser), color: '#e8452c' }
+        ]);
+
+        const labels = refCurves.map((c) => ({
+          text: `${c.label}`,
+          yIdeal: frame.yScale(c.pts[NUM_DIST - 1][1]),
+          color: '#9eb0db',
+          opacity: 0.72,
+          fontWeight: 600
+        }));
+        labels.push(
+          {
+            text: `${formatFreq(fA)} (n=${nUser.toFixed(1)})`,
+            yIdeal: frame.yScale(userA[NUM_DIST - 1][1]),
+            color: '#4fc1c6',
+            fontWeight: 700
+          },
+          {
+            text: `${formatFreq(fB)} (n=${nUser.toFixed(1)})`,
+            yIdeal: frame.yScale(userB[NUM_DIST - 1][1]),
+            color: '#e8452c',
+            fontWeight: 700
+          }
+        );
+
+        drawRightEndLabels(frame, labels);
+      }
+
+      function renderTabShadowingPower(width) {
+        ensureBaseRandoms(state.seed);
+        const { fA, fB, n, sigma, pt, gt, gr, pmin, showFreq } = state;
+        const showA = showFreq === 'A' || showFreq === 'Both';
+        const showB = showFreq === 'B' || showFreq === 'Both';
+
+        const meanA = [];
+        const realA = [];
+        const meanB = [];
+        const realB = [];
+
+        let yMinVal = pmin - 15;
+        let yMaxVal = pmin + 15;
+
+        for (let i = 0; i < NUM_DIST; i++) {
+          const d = DISTANCES[i];
+          if (showA) {
+            const mA = meanPr(d, fA, n, pt, gt, gr);
+            const rA = mA + sigma * rngCache.realisationA[i];
+            meanA.push([d, mA]);
+            realA.push([d, rA]);
+            yMinVal = Math.min(yMinVal, mA, rA);
+            yMaxVal = Math.max(yMaxVal, mA, rA);
+          }
+          if (showB) {
+            const mB = meanPr(d, fB, n, pt, gt, gr);
+            const rB = mB + sigma * rngCache.realisationB[i];
+            meanB.push([d, mB]);
+            realB.push([d, rB]);
+            yMinVal = Math.min(yMinVal, mB, rB);
+            yMaxVal = Math.max(yMaxVal, mB, rB);
+          }
+        }
+
+        const yMin = Math.floor((yMinVal - 5) / 20) * 20;
+        const yMax = Math.ceil((yMaxVal + 5) / 20) * 20;
+        const ticks = [];
+        for (let v = yMin; v <= yMax; v += 20) ticks.push(v);
+
+        const frame = createPlotFrame(width, yMin, yMax, ticks, 'Received power Pᵣ (dBm)', (v) => `${v}`);
+        activeFrame = frame;
+
+        // Pmin dashed line
+        const yPmin = frame.yScale(pmin);
+        frame.plotGroup.appendChild(
+          svgEl('line', {
+            x1: frame.margin.left,
+            y1: yPmin,
+            x2: frame.margin.left + frame.plotW,
+            y2: yPmin,
+            stroke: '#f7e463',
+            'stroke-width': 1.75,
+            'stroke-dasharray': '7 5',
+            opacity: 0.85
+          })
+        );
+
+        const probeDots = [];
+        const rightLabels = [
+          { text: `Pmin = ${formatDbm(pmin, 0)}`, yIdeal: yPmin, color: '#f7e463', fontWeight: 700 }
+        ];
+
+        if (showA) {
+          if (sigma > 0) {
+            frame.plotGroup.appendChild(
+              svgEl('path', {
+                d: buildPathD(realA.map(([d, y]) => [frame.xScale(d), frame.yScale(y)])),
+                fill: 'none',
+                stroke: '#4fc1c6',
+                'stroke-width': 1.5,
+                opacity: 0.72
+              })
+            );
+          }
+          frame.plotGroup.appendChild(
+            svgEl('path', {
+              d: buildPathD(meanA.map(([d, y]) => [frame.xScale(d), frame.yScale(y)])),
+              fill: 'none',
+              stroke: '#4fc1c6',
+              'stroke-width': 3,
+              'stroke-linecap': 'round'
+            })
+          );
+          probeDots.push({ yVal: meanPr(state.probeDist, fA, n, pt, gt, gr), color: '#4fc1c6' });
+          rightLabels.push({
+            text: `${formatFreq(fA)} mean`,
+            yIdeal: frame.yScale(meanA[NUM_DIST - 1][1]),
+            color: '#4fc1c6'
+          });
+        }
+
+        if (showB) {
+          if (sigma > 0) {
+            frame.plotGroup.appendChild(
+              svgEl('path', {
+                d: buildPathD(realB.map(([d, y]) => [frame.xScale(d), frame.yScale(y)])),
+                fill: 'none',
+                stroke: '#e8452c',
+                'stroke-width': 1.5,
+                opacity: 0.72
+              })
+            );
+          }
+          frame.plotGroup.appendChild(
+            svgEl('path', {
+              d: buildPathD(meanB.map(([d, y]) => [frame.xScale(d), frame.yScale(y)])),
+              fill: 'none',
+              stroke: '#e8452c',
+              'stroke-width': 3,
+              'stroke-linecap': 'round'
+            })
+          );
+          probeDots.push({ yVal: meanPr(state.probeDist, fB, n, pt, gt, gr), color: '#e8452c' });
+          rightLabels.push({
+            text: `${formatFreq(fB)} mean`,
+            yIdeal: frame.yScale(meanB[NUM_DIST - 1][1]),
+            color: '#e8452c'
+          });
+        }
+
+        drawProbeLine(frame, probeDots);
+        drawRightEndLabels(frame, rightLabels);
+      }
+
+      function renderTabShadowingCoverage(width) {
+        ensureMcSorted(state.mcTrials);
+        const { fA, fB, n, sigma, pt, gt, gr, pmin, showFreq, mcTrials } = state;
+        const showA = showFreq === 'A' || showFreq === 'Both';
+        const showB = showFreq === 'B' || showFreq === 'Both';
+
+        const frame = createPlotFrame(
+          width,
+          0,
+          100,
+          [0, 20, 40, 60, 80, 100],
+          'Coverage probability (%)',
+          (v) => `${v}%`
+        );
+        activeFrame = frame;
+
+        // 90% reference dashed line
+        const y90 = frame.yScale(90);
+        frame.plotGroup.appendChild(
+          svgEl('line', {
+            x1: frame.margin.left,
+            y1: y90,
+            x2: frame.margin.left + frame.plotW,
+            y2: y90,
+            stroke: '#f7e463',
+            'stroke-width': 1.6,
+            'stroke-dasharray': '7 5',
+            opacity: 0.85
+          })
+        );
+
+        const anaA = [];
+        const mcA = [];
+        const anaB = [];
+        const mcB = [];
+        let maxGapA = 0;
+        let maxGapB = 0;
+
+        for (let i = 0; i < NUM_DIST; i++) {
+          const d = DISTANCES[i];
+          if (showA) {
+            const mA = meanPr(d, fA, n, pt, gt, gr);
+            const pAna = coverageProb(mA, pmin, sigma) * 100;
+            let pMc;
+            if (sigma <= 0) {
+              pMc = mA >= pmin ? 100 : 0;
+            } else {
+              const threshold = (mA - pmin) / sigma;
+              pMc = (countLessOrEqual(rngCache.mcSortedA[i], threshold) / mcTrials) * 100;
+            }
+            anaA.push([d, pAna]);
+            mcA.push([d, pMc]);
+            maxGapA = Math.max(maxGapA, Math.abs(pAna - pMc));
+          }
+          if (showB) {
+            const mB = meanPr(d, fB, n, pt, gt, gr);
+            const pAna = coverageProb(mB, pmin, sigma) * 100;
+            let pMc;
+            if (sigma <= 0) {
+              pMc = mB >= pmin ? 100 : 0;
+            } else {
+              const threshold = (mB - pmin) / sigma;
+              pMc = (countLessOrEqual(rngCache.mcSortedB[i], threshold) / mcTrials) * 100;
+            }
+            anaB.push([d, pAna]);
+            mcB.push([d, pMc]);
+            maxGapB = Math.max(maxGapB, Math.abs(pAna - pMc));
+          }
+        }
+
+        // Update MC gap badge
+        const gapParts = [];
+        if (showA) gapParts.push(`<span class="col-a">${formatFreq(fA)}: ${maxGapA.toFixed(2)}%</span>`);
+        if (showB) gapParts.push(`<span class="col-b">${formatFreq(fB)}: ${maxGapB.toFixed(2)}%</span>`);
+        dom.mcGapBadge.innerHTML = `Max |Φ − MC| gap: ${gapParts.join(' · ')}`;
+        dom.mcGapBadge.classList.remove('hidden');
+
+        const probeDots = [];
+        const rightLabels = [{ text: '90% target', yIdeal: y90, color: '#f7e463' }];
+
+        // Draw analytical lines and Monte Carlo circles (every 3rd point + endpoint so circles are sharp)
+        if (showA) {
+          frame.plotGroup.appendChild(
+            svgEl('path', {
+              d: buildPathD(anaA.map(([d, y]) => [frame.xScale(d), frame.yScale(y)])),
+              fill: 'none',
+              stroke: '#4fc1c6',
+              'stroke-width': 3
+            })
+          );
+          for (let i = 0; i < NUM_DIST; i += 3) {
+            frame.plotGroup.appendChild(
+              svgEl('circle', {
+                cx: frame.xScale(mcA[i][0]),
+                cy: frame.yScale(mcA[i][1]),
+                r: 3.1,
+                fill: '#0b1433',
+                stroke: '#4fc1c6',
+                'stroke-width': 1.7
+              })
+            );
+          }
+          const pProbeA = coverageProb(meanPr(state.probeDist, fA, n, pt, gt, gr), pmin, sigma) * 100;
+          probeDots.push({ yVal: pProbeA, color: '#4fc1c6' });
+          rightLabels.push({
+            text: `${formatFreq(fA)} (Φ + MC)`,
+            yIdeal: frame.yScale(anaA[NUM_DIST - 1][1]),
+            color: '#4fc1c6'
+          });
+        }
+
+        if (showB) {
+          frame.plotGroup.appendChild(
+            svgEl('path', {
+              d: buildPathD(anaB.map(([d, y]) => [frame.xScale(d), frame.yScale(y)])),
+              fill: 'none',
+              stroke: '#e8452c',
+              'stroke-width': 3
+            })
+          );
+          for (let i = 0; i < NUM_DIST; i += 3) {
+            frame.plotGroup.appendChild(
+              svgEl('circle', {
+                cx: frame.xScale(mcB[i][0]),
+                cy: frame.yScale(mcB[i][1]),
+                r: 3.1,
+                fill: '#0b1433',
+                stroke: '#e8452c',
+                'stroke-width': 1.7
+              })
+            );
+          }
+          const pProbeB = coverageProb(meanPr(state.probeDist, fB, n, pt, gt, gr), pmin, sigma) * 100;
+          probeDots.push({ yVal: pProbeB, color: '#e8452c' });
+          rightLabels.push({
+            text: `${formatFreq(fB)} (Φ + MC)`,
+            yIdeal: frame.yScale(anaB[NUM_DIST - 1][1]),
+            color: '#e8452c'
+          });
+        }
+
+        drawProbeLine(frame, probeDots);
+        drawRightEndLabels(frame, rightLabels);
+      }
+
+      // ============================================================
+      // 2D Coverage Map Renderer (250x250 cells on 500x500 canvas)
+      // ============================================================
+      const COLOR_STOPS = [
+        { val: -150, r: 8, g: 24, b: 68 },    // dark blue
+        { val: -100, r: 79, g: 193, b: 198 }, // teal
+        { val: -75, r: 247, g: 228, b: 99 },  // yellow
+        { val: -30, r: 232, g: 69, b: 44 }    // red
+      ];
+
+      // Precompute 1D lookup table for Pr in [-150, -30] at 0.25 dB resolution for fast rendering
+      const LUT_MIN = -150;
+      const LUT_MAX = -30;
+      const LUT_STEPS = 480;
+      const COLOR_LUT = new Uint32Array(LUT_STEPS + 1);
+      (() => {
+        for (let i = 0; i <= LUT_STEPS; i++) {
+          const val = LUT_MIN + (i / LUT_STEPS) * (LUT_MAX - LUT_MIN);
+          let c0 = COLOR_STOPS[0];
+          let c1 = COLOR_STOPS[COLOR_STOPS.length - 1];
+          for (let s = 0; s < COLOR_STOPS.length - 1; s++) {
+            if (val >= COLOR_STOPS[s].val && val <= COLOR_STOPS[s + 1].val) {
+              c0 = COLOR_STOPS[s];
+              c1 = COLOR_STOPS[s + 1];
+              break;
+            }
+          }
+          const t = c1.val === c0.val ? 0 : (val - c0.val) / (c1.val - c0.val);
+          const r = Math.round(c0.r + t * (c1.r - c0.r));
+          const g = Math.round(c0.g + t * (c1.g - c0.g));
+          const b = Math.round(c0.b + t * (c1.b - c0.b));
+          // Little-endian ABGR for Uint32Array over ImageData
+          COLOR_LUT[i] = (255 << 24) | (b << 16) | (g << 8) | r;
+        }
+      })();
+
+      const WHITE_ABGR = 0xffffffff;
+      const coveredBuffer = new Uint8Array(MAP_CELLS * MAP_CELLS);
+
+      function renderSingleMap(canvas, overlaySvg, freqMHz) {
+        const { n, sigma, pt, gt, gr, pmin, probeDist } = state;
+        const ctx = canvas.getContext('2d');
+        const imgData = ctx.createImageData(500, 500);
+        const buf32 = new Uint32Array(imgData.data.buffer);
+
+        const baseConst = pt + gt + gr - fspl(D0, freqMHz);
+        const tenN = 10 * n;
+        const lutScale = LUT_STEPS / (LUT_MAX - LUT_MIN);
+        const mapZ = rngCache.mapZ;
+        let coveredCount = 0;
+
+        for (let iy = 0; iy < MAP_CELLS; iy++) {
+          const rowOff = iy * MAP_CELLS;
+          const py0 = iy * 2;
+          const outRow0 = py0 * 500;
+          const outRow1 = (py0 + 1) * 500;
+          for (let ix = 0; ix < MAP_CELLS; ix++) {
+            const idx = rowOff + ix;
+            const r = MAP_RADII[idx];
+            const pr = baseConst - tenN * Math.log10(r) + sigma * mapZ[idx];
+            const isCov = pr >= pmin ? 1 : 0;
+            coveredBuffer[idx] = isCov;
+            coveredCount += isCov;
+
+            let lutIdx = Math.round((pr - LUT_MIN) * lutScale);
+            if (lutIdx < 0) lutIdx = 0;
+            else if (lutIdx > LUT_STEPS) lutIdx = LUT_STEPS;
+            const col = COLOR_LUT[lutIdx];
+
+            const px0 = ix * 2;
+            buf32[outRow0 + px0] = col;
+            buf32[outRow0 + px0 + 1] = col;
+            buf32[outRow1 + px0] = col;
+            buf32[outRow1 + px0 + 1] = col;
+          }
+        }
+
+        // Draw crisp 1px white outline around cells with Pr >= Pmin
+        for (let iy = 0; iy < MAP_CELLS; iy++) {
+          const rowOff = iy * MAP_CELLS;
+          const py0 = iy * 2;
+          const outRow0 = py0 * 500;
+          const outRow1 = (py0 + 1) * 500;
+          for (let ix = 0; ix < MAP_CELLS; ix++) {
+            const idx = rowOff + ix;
+            if (coveredBuffer[idx] === 0) continue;
+            const px0 = ix * 2;
+
+            if (iy > 0 && coveredBuffer[idx - MAP_CELLS] === 0) {
+              buf32[outRow0 + px0] = WHITE_ABGR;
+              buf32[outRow0 + px0 + 1] = WHITE_ABGR;
+            }
+            if (iy < MAP_CELLS - 1 && coveredBuffer[idx + MAP_CELLS] === 0) {
+              buf32[outRow1 + px0] = WHITE_ABGR;
+              buf32[outRow1 + px0 + 1] = WHITE_ABGR;
+            }
+            if (ix > 0 && coveredBuffer[idx - 1] === 0) {
+              buf32[outRow0 + px0] = WHITE_ABGR;
+              buf32[outRow1 + px0] = WHITE_ABGR;
+            }
+            if (ix < MAP_CELLS - 1 && coveredBuffer[idx + 1] === 0) {
+              buf32[outRow0 + px0 + 1] = WHITE_ABGR;
+              buf32[outRow1 + px0 + 1] = WHITE_ABGR;
+            }
+          }
+        }
+
+        ctx.putImageData(imgData, 0, 0);
+
+        // Overlay SVG: center BS marker, probe distance ring, scale bar (1 km = 100 px)
+        overlaySvg.innerHTML = '';
+        if (probeDist <= 2500) {
+          const rPx = (probeDist / 2500) * 250;
+          overlaySvg.appendChild(
+            svgEl('circle', {
+              cx: 250,
+              cy: 250,
+              r: rPx,
+              fill: 'none',
+              stroke: '#f7e463',
+              'stroke-width': 1.8,
+              'stroke-dasharray': '5 5',
+              opacity: 0.9
+            })
+          );
+        }
+
+        // Base station cross/marker at center
+        overlaySvg.appendChild(
+          svgEl('circle', {
+            cx: 250,
+            cy: 250,
+            r: 6,
+            fill: '#ffffff',
+            stroke: '#0b1433',
+            'stroke-width': 2
+          })
+        );
+
+        // Scale bar: 1 km = 100 px in bottom-left
+        overlaySvg.appendChild(
+          svgEl('rect', {
+            x: 12,
+            y: 462,
+            width: 118,
+            height: 26,
+            rx: 5,
+            fill: 'rgba(11, 20, 51, 0.78)'
+          })
+        );
+        overlaySvg.appendChild(
+          svgEl('line', {
+            x1: 20,
+            y1: 479,
+            x2: 120,
+            y2: 479,
+            stroke: '#ffffff',
+            'stroke-width': 2.5
+          })
+        );
+        overlaySvg.appendChild(
+          svgEl(
+            'text',
+            {
+              x: 70,
+              y: 474,
+              fill: '#f2f5ff',
+              'font-size': 12,
+              'font-weight': 700,
+              'text-anchor': 'middle',
+              'font-family': 'Red Hat Display, sans-serif'
+            },
+            '1 km (5×5 km)'
+          )
+        );
+
+        return (coveredCount / (MAP_CELLS * MAP_CELLS)) * 100;
+      }
+
+      function renderColorBar(width) {
+        const w = Math.max(260, width);
+        const h = 48;
+        const padX = 22;
+        const barW = w - padX * 2;
+        const barY = 12;
+        const barH = 14;
+
+        const svg = dom.colorbarSvg;
+        svg.innerHTML = '';
+        svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+        const defs = svgEl('defs');
+        const grad = svgEl('linearGradient', { id: 'pr-colorbar-grad', x1: '0%', y1: '0%', x2: '100%', y2: '0%' });
+        // -150 -> 0%, -100 -> 41.67%, -75 -> 62.5%, -30 -> 100%
+        grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#081844' }));
+        grad.appendChild(svgEl('stop', { offset: '41.67%', 'stop-color': '#4fc1c6' }));
+        grad.appendChild(svgEl('stop', { offset: '62.5%', 'stop-color': '#f7e463' }));
+        grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#e8452c' }));
+        defs.appendChild(grad);
+        svg.appendChild(defs);
+
+        svg.appendChild(
+          svgEl('rect', {
+            x: padX,
+            y: barY,
+            width: barW,
+            height: barH,
+            rx: 4,
+            fill: 'url(#pr-colorbar-grad)',
+            stroke: 'rgba(255,255,255,0.25)',
+            'stroke-width': 1
+          })
+        );
+
+        const ticks = [-150, -125, -100, -75, -50, -30];
+        for (const tVal of ticks) {
+          const frac = (tVal - LUT_MIN) / (LUT_MAX - LUT_MIN);
+          const tx = padX + frac * barW;
+          svg.appendChild(
+            svgEl(
+              'text',
+              {
+                x: tx,
+                y: barY + barH + 16,
+                fill: '#9eb0db',
+                'font-size': 11.5,
+                'text-anchor': 'middle',
+                'font-family': 'Red Hat Text, sans-serif'
+              },
+              `${tVal < 0 ? '−' + Math.abs(tVal) : tVal} dBm`
+            )
+          );
+        }
+
+        // Pmin threshold marker on colorbar
+        const pminFrac = clamp((state.pmin - LUT_MIN) / (LUT_MAX - LUT_MIN), 0, 1);
+        const px = padX + pminFrac * barW;
+        svg.appendChild(
+          svgEl('line', {
+            x1: px,
+            y1: barY - 4,
+            x2: px,
+            y2: barY + barH + 3,
+            stroke: '#ffffff',
+            'stroke-width': 2.5
+          })
+        );
+        svg.appendChild(
+          svgEl(
+            'text',
+            {
+              x: px,
+              y: barY - 6,
+              fill: '#ffffff',
+              'font-size': 10.5,
+              'font-weight': 700,
+              'text-anchor': 'middle',
+              'font-family': 'Red Hat Display, sans-serif'
+            },
+            'Pmin'
+          )
+        );
+      }
+
+      function renderTabShadowingMaps(width) {
+        ensureBaseRandoms(state.seed);
+        const { fA, fB, showFreq } = state;
+        const showA = showFreq === 'A' || showFreq === 'Both';
+        const showB = showFreq === 'B' || showFreq === 'Both';
+
+        dom.mapsGrid.classList.toggle('single', showFreq !== 'Both');
+        dom.mapBoxA.classList.toggle('hidden', !showA);
+        dom.mapBoxB.classList.toggle('hidden', !showB);
+
+        if (showA) {
+          dom.mapLabelA.textContent = formatFreq(fA);
+          const pctA = renderSingleMap(dom.canvasA, dom.overlayA, fA);
+          dom.mapPctA.textContent = `${pctA.toFixed(2)}% covered`;
+        }
+        if (showB) {
+          dom.mapLabelB.textContent = formatFreq(fB);
+          const pctB = renderSingleMap(dom.canvasB, dom.overlayB, fB);
+          dom.mapPctB.textContent = `${pctB.toFixed(2)}% covered`;
+        }
+
+        renderColorBar(width);
+      }
+
+      // ============================================================
+      // Cards & Formula Text Updates
+      // ============================================================
+      function updateFormulaAndCards() {
+        const { tab, subview, fA, fB, n, sigma, pt, gt, gr, pmin, probeDist, showFreq } = state;
+        const showA = showFreq === 'A' || showFreq === 'Both';
+        const showB = showFreq === 'B' || showFreq === 'Both';
+
+        if (tab === 'free-space') {
+          dom.formulaLine.innerHTML =
+            '<code>FSPL(d, f) = 20·log₁₀(4π·d·f / c)</code> &nbsp;with c = 3×10⁸ m/s, d₀ = 1 m';
+
+          const fsplA = fspl(probeDist, fA);
+          const fsplB = fspl(probeDist, fB);
+          const gapDb = 20 * Math.log10(fB / fA);
+          const ratio = Math.pow(fB / fA, 2);
+
+          dom.cardsRow.innerHTML = `
+            <div class="metric-card">
+              <span class="metric-label">FSPL at ${formatDist(probeDist)} (${formatFreq(fA)})</span>
+              <div class="metric-value col-a">${formatDb(fsplA, 2)}</div>
+              <span class="metric-sub">Frequency A</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">FSPL at ${formatDist(probeDist)} (${formatFreq(fB)})</span>
+              <div class="metric-value col-b">${formatDb(fsplB, 2)}</div>
+              <span class="metric-sub">Frequency B</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Frequency gap (B − A)</span>
+              <div class="metric-value col-accent">${formatDb(gapDb, 2, true)}</div>
+              <span class="metric-sub">20·log₁₀(f<sub>B</sub> / f<sub>A</sub>) at every distance</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Linear power ratio</span>
+              <div class="metric-value">${formatRatio(ratio)}</div>
+              <span class="metric-sub">(f<sub>B</sub> / f<sub>A</sub>)² extra free-space attenuation</span>
+            </div>
+          `;
+        } else if (tab === 'log-distance') {
+          dom.formulaLine.innerHTML =
+            '<code>PL(d) = FSPL(1 m, f) + 10·n·log₁₀(d / 1 m)</code> &nbsp;with d₀ = 1 m';
+
+          const plA = logDistancePL(probeDist, fA, n);
+          const plB = logDistancePL(probeDist, fB, n);
+          const fsplA = fspl(probeDist, fA);
+          const fsplB = fspl(probeDist, fB);
+          const extraLoss = 10 * (n - 2) * Math.log10(probeDist / D0);
+          const slope = 10 * n;
+
+          dom.cardsRow.innerHTML = `
+            <div class="metric-card">
+              <span class="metric-label">Path loss at ${formatDist(probeDist)}</span>
+              <div class="metric-dual">
+                <div class="metric-dual-row">
+                  <span class="metric-dual-tag"><span class="dot-swatch dot-a"></span>${formatFreq(fA)}</span>
+                  <span class="metric-dual-num col-a">${formatDb(plA, 2)}</span>
+                </div>
+                <div class="metric-dual-row">
+                  <span class="metric-dual-tag"><span class="dot-swatch dot-b"></span>${formatFreq(fB)}</span>
+                  <span class="metric-dual-num col-b">${formatDb(plB, 2)}</span>
+                </div>
+              </div>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Free-space loss at ${formatDist(probeDist)}</span>
+              <div class="metric-dual">
+                <div class="metric-dual-row">
+                  <span class="metric-dual-tag"><span class="dot-swatch dot-a"></span>${formatFreq(fA)}</span>
+                  <span class="metric-dual-num col-a">${formatDb(fsplA, 2)}</span>
+                </div>
+                <div class="metric-dual-row">
+                  <span class="metric-dual-tag"><span class="dot-swatch dot-b"></span>${formatFreq(fB)}</span>
+                  <span class="metric-dual-num col-b">${formatDb(fsplB, 2)}</span>
+                </div>
+              </div>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Extra environment loss</span>
+              <div class="metric-value col-accent">${formatDb(extraLoss, 2, true)}</div>
+              <span class="metric-sub">PL(d) − FSPL(d) = 10·(n−2)·log₁₀(d)</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Path-loss slope</span>
+              <div class="metric-value">${slope.toFixed(1)} dB/dec</div>
+              <span class="metric-sub">10·n dB per decade of distance</span>
+            </div>
+          `;
+        } else {
+          if (subview === 'power') {
+            dom.formulaLine.innerHTML =
+              '<code>Pᵣ(d) = Pₜ + Gₜ + Gᵣ − PL(d) − X</code> &nbsp;with X ~ N(0, σ²)';
+          } else if (subview === 'coverage') {
+            dom.formulaLine.innerHTML =
+              '<code>P_cov(d) = Φ((P̄ᵣ(d) − P_min) / σ)</code> &nbsp;vs Monte Carlo fraction Pᵣ ≥ P_min';
+          } else {
+            dom.formulaLine.innerHTML =
+              '<code>250×250 grid (5 km × 5 km)</code> &nbsp;white outline marks Pᵣ(x,y) ≥ P_min';
+          }
+
+          const radA = meanCellRadius(fA, n, pt, gt, gr, pmin);
+          const radB = meanCellRadius(fB, n, pt, gt, gr, pmin);
+          const covA = coverageProb(meanPr(probeDist, fA, n, pt, gt, gr), pmin, sigma) * 100;
+          const covB = coverageProb(meanPr(probeDist, fB, n, pt, gt, gr), pmin, sigma) * 100;
+          const fm90 = 1.2816 * sigma;
+          const fm95 = 1.6449 * sigma;
+
+          const radRows = [];
+          if (showA) {
+            radRows.push(`
+              <div class="metric-dual-row">
+                <span class="metric-dual-tag"><span class="dot-swatch dot-a"></span>${formatFreq(fA)}</span>
+                <span class="metric-dual-num col-a">${formatRadius(radA)}</span>
+              </div>`);
+          }
+          if (showB) {
+            radRows.push(`
+              <div class="metric-dual-row">
+                <span class="metric-dual-tag"><span class="dot-swatch dot-b"></span>${formatFreq(fB)}</span>
+                <span class="metric-dual-num col-b">${formatRadius(radB)}</span>
+              </div>`);
+          }
+
+          const covRows = [];
+          if (showA) {
+            covRows.push(`
+              <div class="metric-dual-row">
+                <span class="metric-dual-tag"><span class="dot-swatch dot-a"></span>${formatFreq(fA)}</span>
+                <span class="metric-dual-num col-a">${covA.toFixed(2)}%</span>
+              </div>`);
+          }
+          if (showB) {
+            covRows.push(`
+              <div class="metric-dual-row">
+                <span class="metric-dual-tag"><span class="dot-swatch dot-b"></span>${formatFreq(fB)}</span>
+                <span class="metric-dual-num col-b">${covB.toFixed(2)}%</span>
+              </div>`);
+          }
+
+          dom.cardsRow.innerHTML = `
+            <div class="metric-card">
+              <span class="metric-label">Mean cell radius (P̄ᵣ = P<sub>min</sub>)</span>
+              <div class="metric-dual">${radRows.join('')}</div>
+              <span class="metric-sub">50% edge reliability distance</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Coverage at ${formatDist(probeDist)}</span>
+              <div class="metric-dual">${covRows.join('')}</div>
+              <span class="metric-sub">Analytical Φ((P̄ᵣ − P<sub>min</sub>) / σ)</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Fade margin (90% / 95%)</span>
+              <div class="metric-value col-accent">${fm90.toFixed(1)} / ${fm95.toFixed(1)} dB</div>
+              <span class="metric-sub">1.2816·σ / 1.6449·σ edge reliability</span>
+            </div>
+          `;
+        }
+      }
+
+      // ============================================================
+      // UI Sync & Rendering Scheduler
+      // ============================================================
+      function syncControlsUI() {
+        const isFree = state.tab === 'free-space';
+        const isLog = state.tab === 'log-distance';
+        const isShad = state.tab === 'shadowing';
+
+        dom.tabBtns.forEach((btn) => {
+          btn.setAttribute('aria-selected', btn.dataset.tab === state.tab ? 'true' : 'false');
+        });
+
+        // Section visibility per tab
+        dom.secEnv.classList.toggle('hidden', isFree);
+        dom.groupSigma.classList.toggle('hidden', !isShad);
+        dom.secLink.classList.toggle('hidden', !isShad);
+        dom.secMc.classList.toggle('hidden', !isShad);
+        dom.subviewBar.classList.toggle('hidden', !isShad);
+
+        // Preset sub-labels adapt (n only on Tab 2, n & sigma on Tab 3)
+        dom.presetSubFree.textContent = isShad ? 'n=2 · σ=0' : 'n = 2';
+        dom.presetSubSuburban.textContent = isShad ? 'n=3 · σ=4' : 'n = 3';
+        dom.presetSubUrban.textContent = isShad ? 'n=3.5 · σ=8' : 'n = 3.5';
+        dom.presetSubIndoor.textContent = isShad ? 'n=4 · σ=10' : 'n = 4';
+
+        dom.presetBtns.forEach((btn) => {
+          const p = PRESETS[btn.dataset.preset];
+          const matches = isShad
+            ? Math.abs(state.n - p.n) < 0.01 && Math.abs(state.sigma - p.sigma) < 0.01
+            : Math.abs(state.n - p.n) < 0.01;
+          btn.setAttribute('aria-pressed', matches ? 'true' : 'false');
+        });
+
+        dom.showBtns.forEach((btn) => {
+          btn.setAttribute('aria-pressed', btn.dataset.show === state.showFreq ? 'true' : 'false');
+        });
+
+        dom.trialsBtns.forEach((btn) => {
+          btn.setAttribute('aria-pressed', Number(btn.dataset.trials) === state.mcTrials ? 'true' : 'false');
+        });
+
+        dom.subviewBtns.forEach((btn) => {
+          btn.setAttribute('aria-pressed', btn.dataset.subview === state.subview ? 'true' : 'false');
+        });
+
+        // Slider positions & readouts
+        dom.ctrlFa.value = state.fA;
+        dom.ctrlFb.value = state.fB;
+        dom.ctrlN.value = state.n;
+        dom.ctrlSigma.value = state.sigma;
+        dom.ctrlPt.value = state.pt;
+        dom.ctrlGt.value = state.gt;
+        dom.ctrlGr.value = state.gr;
+        dom.ctrlPmin.value = state.pmin;
+        dom.ctrlProbe.value = distToSlider(state.probeDist);
+
+        dom.valFa.textContent = formatFreq(state.fA);
+        dom.valFb.textContent = formatFreq(state.fB);
+        dom.valN.textContent = state.n.toFixed(1);
+        dom.valSigma.textContent = `${state.sigma.toFixed(1)} dB`;
+        dom.valPt.textContent = `${state.pt} dBm (${formatWatts(state.pt)})`;
+        dom.valGt.textContent = `${state.gt.toFixed(1)} dBi`;
+        dom.valGr.textContent = `${state.gr.toFixed(1)} dBi`;
+        dom.valPmin.textContent = formatDbm(state.pmin, 0);
+        dom.valProbe.textContent = formatDist(state.probeDist);
+        dom.footerSeed.textContent = `${state.seed}`;
+
+        // Toggle SVG vs 2D map container
+        const isMap = isShad && state.subview === 'map';
+        dom.svgContainer.classList.toggle('hidden', isMap);
+        dom.mapsWrapper.classList.toggle('hidden', !isMap);
+        dom.mcGapBadge.classList.add('hidden');
+        dom.chartCaption.textContent = isMap
+          ? '5 km × 5 km cell around base station (centre); dashed yellow ring marks probe distance (when ≤ 2.5 km).'
+          : 'Click or drag along the chart to move the probe distance.';
+      }
+
+      let rafPending = false;
+      function scheduleRender() {
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(() => {
+          rafPending = false;
+          renderNow();
+        });
+      }
+
+      function renderNow() {
+        syncControlsUI();
+        updateFormulaAndCards();
+
+        const width = Math.max(300, Math.round(dom.svgContainer.parentElement.clientWidth - 32));
+        if (state.tab === 'free-space') {
+          renderTabFreeSpace(width);
+        } else if (state.tab === 'log-distance') {
+          renderTabLogDistance(width);
+        } else if (state.subview === 'power') {
+          renderTabShadowingPower(width);
+        } else if (state.subview === 'coverage') {
+          renderTabShadowingCoverage(width);
+        } else {
+          renderTabShadowingMaps(width);
+        }
+      }
+
+      // ============================================================
+      // Tab & Event Handlers
+      // ============================================================
+      function switchTab(newTab, updateHash = true) {
+        if (!TAB_HASHES.includes(newTab)) return;
+        state.tab = newTab;
+        if (updateHash) {
+          try {
+            history.replaceState(null, '', `#${newTab}`);
+          } catch (e) {
+            window.location.hash = newTab;
+          }
+        }
+        saveState();
+        scheduleRender();
+      }
+
+      dom.tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      window.addEventListener('hashchange', () => {
+        const hash = window.location.hash.replace(/^#/, '');
+        if (TAB_HASHES.includes(hash) && hash !== state.tab) {
+          switchTab(hash, false);
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (tag === 'TEXTAREA' || (tag === 'INPUT' && document.activeElement.type !== 'range')) return;
+        if (e.key === '1') switchTab('free-space');
+        else if (e.key === '2') switchTab('log-distance');
+        else if (e.key === '3') switchTab('shadowing');
+      });
+
+      // Sliders
+      function bindSlider(el, key, parseFn) {
+        el.addEventListener('input', () => {
+          state[key] = parseFn(el.value);
+          saveState();
+          scheduleRender();
+        });
+      }
+
+      bindSlider(dom.ctrlFa, 'fA', (v) => Number(v));
+      bindSlider(dom.ctrlFb, 'fB', (v) => Number(v));
+      bindSlider(dom.ctrlN, 'n', (v) => Number(v));
+      bindSlider(dom.ctrlSigma, 'sigma', (v) => Number(v));
+      bindSlider(dom.ctrlPt, 'pt', (v) => Number(v));
+      bindSlider(dom.ctrlGt, 'gt', (v) => Number(v));
+      bindSlider(dom.ctrlGr, 'gr', (v) => Number(v));
+      bindSlider(dom.ctrlPmin, 'pmin', (v) => Number(v));
+      bindSlider(dom.ctrlProbe, 'probeDist', (v) => sliderToDist(Number(v)));
+
+      // Presets
+      dom.presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.dataset.preset];
+          state.n = p.n;
+          if (state.tab === 'shadowing') {
+            state.sigma = p.sigma;
+          }
+          saveState();
+          scheduleRender();
+        });
+      });
+
+      // Show A / B / Both
+      dom.showBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.showFreq = btn.dataset.show;
+          saveState();
+          scheduleRender();
+        });
+      });
+
+      // Monte Carlo trials selector
+      dom.trialsBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.mcTrials = Number(btn.dataset.trials);
+          saveState();
+          scheduleRender();
+        });
+      });
+
+      // Sub-view switcher
+      dom.subviewBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.subview = btn.dataset.subview;
+          saveState();
+          scheduleRender();
+        });
+      });
+
+      // New random draw
+      dom.btnRedraw.addEventListener('click', () => {
+        state.seed = (state.seed + 1) >>> 0;
+        if (state.seed === 0) state.seed = 1;
+        saveState();
+        scheduleRender();
+      });
+
+      // Slide defaults
+      dom.btnDefaults.addEventListener('click', () => {
+        const currentTab = state.tab;
+        const currentSubview = state.subview;
+        state = { ...DEFAULTS, tab: currentTab, subview: currentSubview };
+        saveState();
+        scheduleRender();
+      });
+
+      // Interactive pointer dragging on SVG chart to set probe distance
+      let draggingProbe = false;
+      function updateProbeFromPointer(e) {
+        if (!activeFrame) return;
+        const rect = dom.mainSvg.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const svgX = ((e.clientX - rect.left) / rect.width) * activeFrame.width;
+        const dRaw = activeFrame.xInv(svgX);
+        state.probeDist = sliderToDist(distToSlider(dRaw));
+        saveState();
+        scheduleRender();
+      }
+
+      dom.mainSvg.addEventListener('pointerdown', (e) => {
+        if (!activeFrame) return;
+        draggingProbe = true;
+        dom.mainSvg.setPointerCapture(e.pointerId);
+        updateProbeFromPointer(e);
+      });
+
+      dom.mainSvg.addEventListener('pointermove', (e) => {
+        if (!draggingProbe) return;
+        updateProbeFromPointer(e);
+      });
+
+      dom.mainSvg.addEventListener('pointerup', () => {
+        draggingProbe = false;
+      });
+      dom.mainSvg.addEventListener('pointercancel', () => {
+        draggingProbe = false;
+      });
+
+      // ResizeObserver for crisp SVG sizing
+      const ro = new ResizeObserver(() => {
+        scheduleRender();
+      });
+      ro.observe(dom.svgContainer.parentElement);
+
+      // Initialize
+      loadState();
+      if (!window.location.hash) {
+        try {
+          history.replaceState(null, '', `#${state.tab}`);
+        } catch (e) {
+          // ignore
+        }
+      }
+      renderNow();
+    })();
+  </script>
+</body>
+</html>
