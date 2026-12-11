@@ -4,7 +4,7 @@ An interactive, single-page website for **ECE 441 – Wireless and Mobile Commun
 
 It is the interactive companion to the presentation *"Wireless Propagation and Cellular Coverage Analysis"*. It opens on the same parameters as the slides, so the first screen reproduces the presented results. The sliders let you explore what happens when those parameters change.
 
-**Live demo:** https://claude.ai/artifact/C93BJBL8FZ57Qag1Aee9nq
+**Live demo:** https://900mhz.pages.dev/#free-space
 
 ---
 
